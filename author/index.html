@@ -24,10 +24,6 @@
   body { display: flex; flex-direction: column; }
   .titlebar { background: linear-gradient(to right, #000080, #1084d0); color: white; padding: 3px 6px; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-shrink: 0; user-select: none; }
   .toolbar { display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--panel); border-bottom: 1px solid var(--win-dark); flex-shrink: 0; flex-wrap: wrap; }
-  .toolbar .focus-toggle { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; margin-left: 6px; user-select: none; cursor: pointer; }
-  .toolbar .legend { font-size: 11px; color: #333; margin-left: 6px; user-select: none; }
-  .legend .lg-out { color: #000080; font-weight: bold; }
-  .legend .lg-in { color: #c05000; font-weight: bold; }
   .btn { background: var(--btn-face); border: none; box-shadow: var(--raised); padding: 3px 10px; cursor: pointer; font-size: 12px; min-height: 24px; }
   .btn:active { box-shadow: var(--inset); }
   .btn.primary { font-weight: bold; }
@@ -154,22 +150,23 @@
 
 <div class="notice-bar" id="noticeBar"></div>
 
-<div class="token-row">
-  <label for="ghToken">Class Code:</label>
-  <input type="password" id="ghToken" placeholder="class code (needed to Save)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <button class="btn primary" id="loadBtn" title="Load story/main.twee (no code needed)">Load</button>
-  <button class="btn primary" id="saveBtn" title="Publish story/main.twee (and any new media) as one commit">Save</button>
-  <input type="text" id="commitMsgInput" placeholder="Commit message (optional)" autocorrect="off" autocapitalize="off" spellcheck="false" style="min-width:120px;flex:2;">
+<div class="token-row" id="joinRow">
+  <label for="classCode">Class code:</label>
+  <input type="password" id="classCode" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <label for="displayName">Your name:</label>
+  <input type="text" id="displayName" maxlength="40" autocomplete="off" spellcheck="false">
+  <button class="btn primary" id="joinBtn">Join</button>
+</div>
+<div class="token-row" id="actionRow" style="display:none">
+  <button class="btn primary" id="loadBtn" title="Reload the shared story from the server">Reload</button>
+  <button class="btn primary" id="saveBtn" title="Save your changes to the shared story">Save</button>
+  <button class="btn" id="publishBtn" title="Rebuild the public reader from the shared story">Publish</button>
+  <span id="presence" style="font-size:11px;flex:3;min-width:140px"></span>
 </div>
 
 <div class="toolbar">
   <button class="btn" id="newPassageBtn" title="Create a new passage (no map placement required)">New Passage</button>
   <button class="btn danger" id="deleteBtn" title="Delete selected passage">Delete</button>
-  <button class="btn" id="deselectBtn" title="Clear selection and show the whole link graph (Esc)">Deselect</button>
-  <label class="focus-toggle" title="When a passage is selected, hide every node not linked to or from it">
-    <input type="checkbox" id="focusToggle" checked> Focus selected
-  </label>
-  <span class="legend"><span class="lg-out">&rarr; links out</span> &nbsp; <span class="lg-in">&rarr; links in</span></span>
   <div class="new-passage-form" id="newPassageForm">
     <label for="npName">Passage Name</label>
     <input type="text" id="npName" placeholder="e.g. The Garden" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -232,33 +229,18 @@
   <span id="passageCount"></span>
 </div>
 
+<script src="config.js"></script>
+<script src="maplinks.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const OWNER = 'jonathaniscarroll';
-const REPO = 'spatial-narrative';
-const FILE_PATH = 'story/main.twee';
-const BRANCH = 'main';
-// Cloudflare Worker that holds the GitHub token (see worker/README.md).
-// Replace YOUR-SUBDOMAIN with your workers.dev subdomain after `wrangler deploy`.
-const PUBLISH_URL = 'https://spatial-narrative-publish.YOUR-SUBDOMAIN.workers.dev';
 
 let passages = [];
 let selectedIndex = null;
-let fileSha = null;
 let markers = {};
 let linkedNodeSet = new Set();
 let showAllPassages = false;
 let activePopup = null;
-let focusSelected = true;
-
-// Media staged locally until Save: repo path -> base64, and path -> local preview URL.
-let pendingMedia = {};
-let previewUrls = {};
-
-function mediaSrc(path) {
-  if (!path) return '';
-  return previewUrls[path] || ('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/' + path);
-}
 
 // ── MediaRecorder state ───────────────────────────────────────────────────
 let _mediaRecorder = null;
@@ -296,10 +278,6 @@ const map = L.map('map', { tap: true, tapTolerance: 15 }).setView([44.648, -63.5
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '© OpenStreetMap contributors'
 }).addTo(map);
-
-// Layer groups so radius circles and link edges can be cleared on every rebuild
-const circleLayer = L.layerGroup().addTo(map);
-const edgeLayer = L.layerGroup().addTo(map);
 
 map.on('click', function(e) {
   if (activePopup) { map.closePopup(activePopup); activePopup = null; }
@@ -351,7 +329,6 @@ document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => switchTab(tab.dataset.tab));
 });
 
-function getToken() { return document.getElementById('ghToken').value.trim(); }
 
 function setStatus(msg) { document.getElementById('statusText').textContent = msg; }
 
@@ -563,111 +540,21 @@ function serializePassage(p) {
 
 function serializeAll() { return passages.map(serializePassage).join('\n'); }
 
-// ── Link graph helpers ───────────────────────────────────────────────────
-// Edges follow [[links]] only — the same relation the reader resolves via
-// getLinkedTargets(). @dir / @then variants are not graph edges.
-function isPlotted(p) {
-  return !!p && p.tags.includes('geo') && isFinite(p.lat) && isFinite(p.lng);
-}
-
-function getLinkEdges() {
-  const byName = new Map();
-  passages.forEach((p, i) => byName.set(p.name, i));
-  const edges = [];
-  const seen = new Set();
-  passages.forEach((p, from) => {
-    (p.links || []).forEach(name => {
-      const to = byName.get(name);
-      if (to === undefined || to === from) return;
-      const key = from + '>' + to;
-      if (seen.has(key)) return;
-      seen.add(key);
-      edges.push({ from, to });
-    });
-  });
-  return edges;
-}
-
-// Returns null when no focus is active; otherwise the sets of passage
-// indices linked FROM the selection (out) and linking TO it (inn).
-function getFocusInfo() {
-  if (!focusSelected || selectedIndex === null || !passages[selectedIndex]) return null;
-  const out = new Set(), inn = new Set();
-  getLinkEdges().forEach(e => {
-    if (e.from === selectedIndex) out.add(e.to);
-    if (e.to === selectedIndex) inn.add(e.from);
-  });
-  return { out, inn };
-}
-
-const COLOR_OUT = '#000080';
-const COLOR_IN = '#c05000';
-const COLOR_BOTH = '#6a1b9a';
-
-function drawEdges() {
-  edgeLayer.clearLayers();
-  const focus = getFocusInfo();
-  getLinkEdges().forEach(e => {
-    const a = passages[e.from], b = passages[e.to];
-    if (!isPlotted(a) || !isPlotted(b)) return;
-    if (focus && e.from !== selectedIndex && e.to !== selectedIndex) return;
-
-    const outgoing = focus ? e.from === selectedIndex : true;
-    const color = focus ? (outgoing ? COLOR_OUT : COLOR_IN) : COLOR_OUT;
-    const a_ll = [a.lat, a.lng], b_ll = [b.lat, b.lng];
-
-    const line = L.polyline([a_ll, b_ll], {
-      color, weight: focus ? 3 : 2, opacity: focus ? 0.9 : 0.5, interactive: true
-    }).addTo(edgeLayer);
-    line.bindTooltip(a.name + ' → ' + b.name, { sticky: true });
-
-    // Direction arrow 60% of the way along, so mutual links (A↔B) don't overlap.
-    const pa = map.project(L.latLng(a_ll), 0), pb = map.project(L.latLng(b_ll), 0);
-    const angle = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
-    const at = [a.lat + (b.lat - a.lat) * 0.6, a.lng + (b.lng - a.lng) * 0.6];
-    const arrow = L.marker(at, {
-      interactive: false, keyboard: false, zIndexOffset: -100,
-      icon: L.divIcon({
-        className: '',
-        html: '<div style="transform:rotate(' + angle + 'deg);color:' + color +
-              ';font-size:14px;line-height:14px;width:14px;height:14px;text-align:center;">▶</div>',
-        iconSize: [14, 14], iconAnchor: [7, 7]
-      })
-    }).addTo(edgeLayer);
-  });
-}
-
 // ── Build map markers ────────────────────────────────────────────────────
-function clearMarkers() {
-  Object.values(markers).forEach(m => map.removeLayer(m));
-  markers = {};
-  circleLayer.clearLayers();
-}
+function clearMarkers() { Object.values(markers).forEach(m => map.removeLayer(m)); markers = {}; }
 
 function buildMarkers() {
   clearMarkers();
-  const focus = getFocusInfo();
   passages.forEach((p, i) => {
-    if (!isPlotted(p)) return;
-
-    let color = COLOR_OUT;
-    if (focus) {
-      if (i === selectedIndex) color = '#ff0';
-      else if (focus.out.has(i) && focus.inn.has(i)) color = COLOR_BOTH;
-      else if (focus.out.has(i)) color = COLOR_OUT;
-      else if (focus.inn.has(i)) color = COLOR_IN;
-      else return; // not linked to/from the selection: hide
-    } else if (i === selectedIndex) {
-      color = '#ff0';
-    }
-
+    if (!p.tags.includes('geo') || !isFinite(p.lat) || !isFinite(p.lng)) return;
+    const isSelected = i === selectedIndex;
     const icon = L.divIcon({
       className: '',
-      html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,0.5);"></div>`,
+      html: `<div style="width:14px;height:14px;border-radius:50%;background:${isSelected ? '#ff0' : '#000080'};border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,0.5);"></div>`,
       iconSize: [14, 14], iconAnchor: [7, 7]
     });
     if (isFinite(p.radius) && p.radius > 0) {
-      L.circle([p.lat, p.lng], { radius: p.radius, color: '#000080', weight: 1, fillOpacity: 0.08 }).addTo(circleLayer);
+      L.circle([p.lat, p.lng], { radius: p.radius, color: '#000080', weight: 1, fillOpacity: 0.08 }).addTo(map);
     }
     const marker = L.marker([p.lat, p.lng], { icon, draggable: true }).addTo(map);
     marker.bindTooltip(p.name, { permanent: false, direction: 'top' });
@@ -675,24 +562,16 @@ function buildMarkers() {
       L.DomEvent.stopPropagation(e);
       selectPassage(i);
     });
-    marker.on('drag', e => {
-      // keep edges attached while dragging (live preview only)
-      const ll = e.target.getLatLng();
-      passages[i].lat = ll.lat; passages[i].lng = ll.lng;
-      drawEdges();
-    });
     marker.on('dragend', e => {
       const ll = e.target.getLatLng();
       passages[i].lat = parseFloat(ll.lat.toFixed(6));
       passages[i].lng = parseFloat(ll.lng.toFixed(6));
-      drawEdges();
       if (selectedIndex === i) renderEditor();
       updateRawPreview();
       setStatus('Moved ' + passages[i].name + ' to ' + passages[i].lat + ', ' + passages[i].lng);
     });
     markers[i] = marker;
   });
-  drawEdges();
 }
 
 function initLinkedSet() {
@@ -732,69 +611,31 @@ function selectPassage(i) {
   if (isMobile()) { setMobileView('editor'); } else { switchTab('editor'); }
   const p = passages[i];
   if (isFinite(p.lat) && isFinite(p.lng)) map.panTo([p.lat, p.lng]);
-  const focus = getFocusInfo();
-  if (focus) {
-    setStatus('"' + p.name + '": ' + focus.out.size + ' link' + (focus.out.size === 1 ? '' : 's') +
-      ' out (blue), ' + focus.inn.size + ' link' + (focus.inn.size === 1 ? '' : 's') +
-      ' in (orange). Deselect or press Esc to show all.');
+}
+
+// ── Media upload (Supabase Storage) ──────────────────────────────────────
+// Returns the full public URL on success. Stored directly in @image / @audio;
+// the reader uses any value containing "/" as-is.
+async function uploadMediaFileToGitHub(file, progressElId) {
+  const progress = progressElId ? document.getElementById(progressElId) : null;
+  if (!myUserId) { showNotice('Join the class first.', 'error'); return null; }
+  if (progress) { progress.style.display = 'block'; progress.textContent = 'Uploading…'; }
+  try {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const path = Date.now() + '-' + safeName;
+    const { error } = await sb.storage.from('media').upload(path, file, { contentType: file.type || undefined });
+    if (error) throw error;
+    return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+  } finally {
+    if (progress) progress.style.display = 'none';
   }
 }
+async function uploadImageToGitHub(file) { return uploadMediaFileToGitHub(file, 'imageUploadProgress'); }
 
-function clearSelection() {
-  if (selectedIndex === null) return;
-  selectedIndex = null;
-  buildMarkers();
-  renderPassageList(document.getElementById('passageSearch').value);
-  document.getElementById('editorPanel').innerHTML = '<div class="notice">No passage selected.</div>';
-  document.getElementById('rawPreview').value = '';
-  setStatus('Selection cleared — showing all links.');
-}
-
-document.getElementById('deselectBtn').addEventListener('click', clearSelection);
-document.getElementById('focusToggle').addEventListener('change', e => {
-  focusSelected = e.target.checked;
-  buildMarkers();
-});
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  const tag = (document.activeElement && document.activeElement.tagName) || '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  clearSelection();
-});
-
-// ── Media staging ────────────────────────────────────────────────────────
-// Files are NOT sent to GitHub immediately. They are held in memory and
-// published together with story/main.twee as ONE commit when Save is pressed.
-// Returns the repo-root path (e.g. "media/foo.mp3") on success.
-async function uploadMediaFileToGitHub(file, progressElId, labelOverride) {
-  const progress = progressElId ? document.getElementById(progressElId) : null;
-  if (progress) { progress.style.display = 'block'; progress.textContent = 'Staging…'; }
-
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => { if (progress) progress.style.display = 'none'; reject(new Error('Could not read file.')); };
-    reader.onload = (ev) => {
-      try {
-        const base64 = ev.target.result.split(',')[1];
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const mediaPath = 'media/' + safeName;
-        pendingMedia[mediaPath] = base64;
-        if (previewUrls[mediaPath]) URL.revokeObjectURL(previewUrls[mediaPath]);
-        previewUrls[mediaPath] = URL.createObjectURL(file);
-        if (progress) progress.style.display = 'none';
-        resolve(mediaPath);
-      } catch (e) {
-        if (progress) progress.style.display = 'none';
-        reject(e);
-      }
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-// Backward-compat wrapper for existing image upload call sites
-async function uploadImageToGitHub(file) {
-  return uploadMediaFileToGitHub(file, 'imageUploadProgress', 'Add image');
+function mediaSrc(v) {
+  if (!v) return '';
+  if (/^https?:\/\//.test(v)) return v;
+  return '../' + (v.indexOf('/') === -1 ? 'media/' + v : v);
 }
 
 // ── Render the links chips UI ──────────────────────────────────────────────
@@ -814,7 +655,6 @@ function renderLinkChips() {
         passages[selectedIndex].links.splice(rowIndex, 1);
         renderLinkChips();
         updateRawPreview();
-        buildMarkers();
       }
     });
     container.appendChild(chip);
@@ -886,7 +726,9 @@ function renderEditor() {
     : '';
 
   // Audio preview: the reader stores bare filename in @audio, so path is media/<filename>
-  const audioSrc = p.audio ? mediaSrc('media/' + p.audio) : '';
+  const audioSrc = p.audio
+    ? mediaSrc(p.audio)
+    : '';
   const audioPreviewHtml = p.audio
     ? `<audio class="audio-preview" controls src="${escAttr(audioSrc)}"></audio>`
     : '';
@@ -947,22 +789,22 @@ function renderEditor() {
       <textarea id="f_body" rows="6">${escHtml(p.body ?? '')}</textarea>
     </div>
     <div class="field-row image-row" id="imageRow">
-      <label>Image <span style="font-weight:normal;font-style:italic;text-transform:none;">(staged, published to media/ on Save)</span></label>
+      <label>Image <span style="font-weight:normal;font-style:italic;text-transform:none;">(uploaded to media/, stored as @image)</span></label>
       ${imagePreviewHtml}
       <div class="image-upload-controls">
         <input type="file" id="imageFileInput" accept="image/*" style="font-size:11px;flex:1;">
-        <button class="btn primary" id="uploadImageBtn">Add</button>
+        <button class="btn primary" id="uploadImageBtn">Upload</button>
         ${p.image ? '<button class="btn danger" id="removeImageBtn">Remove</button>' : ''}
       </div>
       <span class="image-filename" id="imageFilename">${p.image ? p.image : 'No image set'}</span>
       <span id="imageUploadProgress"></span>
     </div>
     <div class="field-row audio-row" id="audioRow">
-      <label>Audio <span style="font-weight:normal;font-style:italic;text-transform:none;">(staged, published to media/ on Save)</span></label>
+      <label>Audio <span style="font-weight:normal;font-style:italic;text-transform:none;">(uploaded to media/, stored as @audio)</span></label>
       ${audioPreviewHtml}
       <div class="audio-upload-controls">
         <input type="file" id="audioFileInput" accept="audio/*" style="font-size:11px;flex:1;">
-        <button class="btn primary" id="uploadAudioBtn">Add</button>
+        <button class="btn primary" id="uploadAudioBtn">Upload</button>
         ${canRecord ? '<button class="btn" id="recordBtn">⏺ Record</button>' : ''}
         ${p.audio ? '<button class="btn danger" id="removeAudioBtn">Remove</button>' : ''}
       </div>
@@ -983,7 +825,7 @@ function renderEditor() {
     const thenSel = buildPassageSelect(p.then || '', selectedIndex, (name) => {
       passages[selectedIndex].then = name || null;
       updateRawPreview();
-      if (name) setStatus('Second stage set to "' + name + '". Apply + Save to commit.');
+      if (name) setStatus('Second stage set to "' + name + '". Apply + Save to share it.');
     });
     thenSel.id = 'f_then';
     const hint = document.createElement('span');
@@ -1006,21 +848,21 @@ function renderEditor() {
     });
   }
 
-  // ── Image stage handler ───────────────────────────────────────────────────
+  // ── Image upload handler ──────────────────────────────────────────────────
   document.getElementById('uploadImageBtn').addEventListener('click', async () => {
     const fileInput = document.getElementById('imageFileInput');
     if (!fileInput.files || !fileInput.files[0]) {
       showNotice('Choose an image file first.', 'error'); return;
     }
     const file = fileInput.files[0];
-    setStatus('Staging image "' + file.name + '"…');
+    setStatus('Uploading image "' + file.name + '"…');
     try {
       const mediaPath = await uploadImageToGitHub(file);
       if (mediaPath) {
         passages[selectedIndex].image = mediaPath;
         updateRawPreview();
-        setStatus('Image staged as ' + mediaPath + '. Save publishes it with the story.');
-        showNotice('Image staged: ' + mediaPath, 'success');
+        setStatus('Image uploaded to ' + mediaPath + '. Apply + Save to share it.');
+        showNotice('Image uploaded: ' + mediaPath, 'success');
         document.getElementById('imageFilename').textContent = mediaPath;
         const existing = document.querySelector('.image-preview');
         if (existing) existing.remove();
@@ -1037,8 +879,8 @@ function renderEditor() {
         }
       }
     } catch (e) {
-      showNotice('Image staging failed: ' + e.message, 'error');
-      setStatus('Image staging failed.');
+      showNotice('Image upload failed: ' + e.message, 'error');
+      setStatus('Image upload failed.');
     }
   });
 
@@ -1051,18 +893,18 @@ function renderEditor() {
     if (preview) preview.remove();
     const rmBtn = document.getElementById('removeImageBtn');
     if (rmBtn) rmBtn.remove();
-    setStatus('Image removed from passage. Apply + Save to commit.');
+    setStatus('Image removed from passage. Apply + Save to share it.');
   }
   const rmBtnEl = document.getElementById('removeImageBtn');
   if (rmBtnEl) rmBtnEl.addEventListener('click', removeImage);
 
-  // ── Audio stage handler ───────────────────────────────────────────────────
+  // ── Audio upload handler ──────────────────────────────────────────────────
   async function handleAudioUpload(file) {
     const progress = document.getElementById('audioUploadProgress');
-    progress.style.display = 'block'; progress.textContent = 'Staging…';
-    setStatus('Staging audio "' + file.name + '"…');
+    progress.style.display = 'block'; progress.textContent = 'Uploading…';
+    setStatus('Uploading audio "' + file.name + '"…');
     try {
-      const mediaPath = await uploadMediaFileToGitHub(file, null, 'Add audio');
+      const mediaPath = await uploadMediaFileToGitHub(file, null);
       if (mediaPath) {
         // Reader expects bare filename; strip the "media/" prefix
         const bareName = mediaPath.replace(/^media\//, '');
@@ -1070,14 +912,14 @@ function renderEditor() {
         updateRawPreview();
         progress.style.display = 'none';
         document.getElementById('audioFilename').textContent = bareName;
-        setStatus('Audio staged as ' + mediaPath + '. Save publishes it with the story.');
-        showNotice('Audio staged: ' + mediaPath, 'success');
+        setStatus('Audio uploaded: ' + mediaPath + '. Apply + Save to share it.');
+        showNotice('Audio uploaded: ' + mediaPath, 'success');
         // Show / refresh the audio preview element
         const existingAudio = document.querySelector('.audio-preview');
         if (existingAudio) existingAudio.remove();
         const audioEl = document.createElement('audio');
         audioEl.className = 'audio-preview'; audioEl.controls = true;
-        audioEl.src = mediaSrc('media/' + bareName);
+        audioEl.src = mediaSrc(bareName);
         document.getElementById('audioRow').insertBefore(audioEl, document.querySelector('.audio-upload-controls'));
         if (!document.getElementById('removeAudioBtn')) {
           const rmBtn = document.createElement('button');
@@ -1088,8 +930,8 @@ function renderEditor() {
       }
     } catch (e) {
       if (progress) { progress.style.display = 'none'; }
-      showNotice('Audio staging failed: ' + e.message, 'error');
-      setStatus('Audio staging failed.');
+      showNotice('Audio upload failed: ' + e.message, 'error');
+      setStatus('Audio upload failed.');
     }
   }
 
@@ -1113,7 +955,7 @@ function renderEditor() {
     // Stop any active recording
     if (_mediaRecorder && _mediaRecorder.state !== 'inactive') _mediaRecorder.stop();
     if (_recordStream) { _recordStream.getTracks().forEach(t => t.stop()); _recordStream = null; }
-    setStatus('Audio removed from passage. Apply + Save to commit.');
+    setStatus('Audio removed from passage. Apply + Save to share it.');
   }
   const rmAudioBtnEl = document.getElementById('removeAudioBtn');
   if (rmAudioBtnEl) rmAudioBtnEl.addEventListener('click', removeAudio);
@@ -1156,7 +998,7 @@ function renderEditor() {
         const filename = 'recording_' + safePName + '_' + timestamp + '.' + ext;
         const file = new File([blob], filename, { type: mimeType || 'audio/webm' });
 
-        if (progress) { progress.style.display = 'block'; progress.textContent = 'Staging…'; }
+        if (progress) { progress.style.display = 'block'; progress.textContent = 'Encoding & uploading…'; }
         await handleAudioUpload(file);
       };
 
@@ -1178,8 +1020,7 @@ function renderEditor() {
       p2.links.push(name);
       renderLinkChips();
       updateRawPreview();
-      buildMarkers();
-      setStatus('Linked "' + name + '" to "' + p2.name + '". Apply + Save to commit.');
+      setStatus('Linked "' + name + '" to "' + p2.name + '". Apply + Save to share it.');
     }
     linkSel.value = '';
   });
@@ -1265,66 +1106,208 @@ function deletePassage() {
   setStatus('Deleted "' + name + '".');
 }
 
-// ── Load / Save via the publish Worker ───────────────────────────────────
-function publishConfigured() {
-  if (PUBLISH_URL.indexOf('YOUR-SUBDOMAIN') !== -1) {
-    showNotice('PUBLISH_URL is not set. Deploy the Worker and edit author/index.html (see worker/README.md).', 'error');
-    return false;
-  }
-  return true;
+// ── GitHub load/save ────────────────────────────────────────────────────
+function decodeBase64Unicode(str) {
+  return decodeURIComponent(atob(str).split('').map(c =>
+    '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+}
+
+const CFG = window.CLASSROOM_CONFIG || {};
+const sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+const saved = new Map();          // name -> { source, version } as last seen on the server
+const locksMap = new Map();       // name -> { user_id, display_name, expires_at }
+let myUserId = null, myName = '';
+let myLock = null, lockedByOther = null, lockTimer = null, channel = null;
+
+function friendly(e) {
+  const m = (e && e.message) ? e.message : String(e);
+  let x;
+  if ((x = m.match(/locked_by:(.+)/))) return 'Locked: ' + x[1] + ' is editing this passage.';
+  if (m.includes('conflict')) return 'Someone saved a newer version. Reload to see it.';
+  if (m.includes('exists')) return 'A passage with that name already exists.';
+  if (m.includes('bad_code')) return 'Wrong class code.';
+  if (m.includes('reserved_name') || m.includes('forbidden_tag')) return 'That name or tag is reserved.';
+  if (m.includes('cannot_delete_start')) return 'The Start passage cannot be deleted.';
+  if (m.includes('bad_source') || m.includes('bad_name')) return 'Invalid passage name or text.';
+  return m;
+}
+
+function renderPresence() {
+  const now = Date.now();
+  const parts = [];
+  locksMap.forEach((l, name) => {
+    if (new Date(l.expires_at).getTime() > now && l.user_id !== myUserId) parts.push(l.display_name + ' → ' + name);
+  });
+  document.getElementById('presence').textContent = parts.length ? 'Editing now: ' + parts.join(' · ') : 'No one else is editing.';
+}
+
+function setReadOnly(holder) {
+  const panel = document.getElementById('editorPanel');
+  if (!panel) return;
+  panel.querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; });
+  if (holder) showNotice(holder + ' is editing this passage. It is read-only until they finish.', 'error');
+}
+
+async function releaseLock(name) {
+  if (!name) return;
+  try { await sb.rpc('release_lock', { p_name: name }); } catch (_) {}
+  if (myLock === name) myLock = null;
+}
+
+async function lockForSelection() {
+  if (selectedIndex === null || !passages[selectedIndex]) return;
+  const name = passages[selectedIndex].name;
+  if (myLock && myLock !== name) await releaseLock(myLock);
+  const { data, error } = await sb.rpc('acquire_lock', { p_name: name });
+  if (selectedIndex === null || !passages[selectedIndex] || passages[selectedIndex].name !== name) return;
+  if (error) { showNotice(friendly(error), 'error'); return; }
+  if (data.ok) { myLock = name; lockedByOther = null; }
+  else { myLock = null; lockedByOther = data.holder; setReadOnly(data.holder); }
+}
+
+const _origSelectPassage = selectPassage;
+selectPassage = function (i) { _origSelectPassage(i); lockForSelection(); };
+
+function startHeartbeat() {
+  if (lockTimer) return;
+  lockTimer = setInterval(async () => {
+    renderPresence();
+    if (!myLock) return;
+    const { data, error } = await sb.rpc('acquire_lock', { p_name: myLock });
+    if (!error && data && !data.ok) { lockedByOther = data.holder; myLock = null; setReadOnly(data.holder); }
+  }, 45000);
+}
+window.addEventListener('pagehide', () => { if (myLock) sb.rpc('release_lock', { p_name: myLock }); });
+
+function isDirty(p) { const s = saved.get(p.name); return !s || s.source !== serializePassage(p); }
+
+function subscribeRealtime() {
+  if (channel) return;
+  channel = sb.channel('story')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'passages' }, payload => {
+      if (payload.eventType === 'DELETE') {
+        const name = payload.old.name;
+        const selName = selectedIndex !== null && passages[selectedIndex] ? passages[selectedIndex].name : null;
+        const idx = passages.findIndex(p => p.name === name);
+        if (idx >= 0) passages.splice(idx, 1);
+        saved.delete(name);
+        selectedIndex = selName && selName !== name ? passages.findIndex(p => p.name === selName) : null;
+        if (selectedIndex === -1) selectedIndex = null;
+        buildMarkers(); renderPassageList(document.getElementById('passageSearch').value);
+        return;
+      }
+      const row = payload.new;
+      if (row.updated_by === myUserId) return;
+      const idx = passages.findIndex(p => p.name === row.name);
+      if (idx >= 0 && isDirty(passages[idx])) {
+        showNotice(row.updated_name + ' saved "' + row.name + '" while you have unsaved changes there.', 'error');
+        return;
+      }
+      const p = parseTwee(row.source)[0];
+      if (!p) return;
+      if (idx >= 0) passages[idx] = p; else passages.push(p);
+      saved.set(row.name, { source: serializePassage(p), version: row.version });
+      buildMarkers(); renderPassageList(document.getElementById('passageSearch').value);
+      if (idx >= 0 && idx === selectedIndex) { renderEditor(); updateRawPreview(); if (lockedByOther) setReadOnly(); }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'locks' }, payload => {
+      if (payload.eventType === 'DELETE') locksMap.delete(payload.old.name);
+      else locksMap.set(payload.new.name, payload.new);
+      renderPresence();
+    })
+    .subscribe();
 }
 
 async function loadFile() {
-  if (!publishConfigured()) return;
-  if (Object.keys(pendingMedia).length > 0 && !confirm('Loading discards your staged media and unsaved edits. Continue?')) return;
-  setStatus('Loading story/main.twee...');
+  setStatus('Loading shared story…');
   try {
-    const res = await fetch(PUBLISH_URL + '/file');
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-    fileSha = data.sha;
-    pendingMedia = {};
-    Object.values(previewUrls).forEach(u => URL.revokeObjectURL(u));
-    previewUrls = {};
-    passages = parseTwee(data.content);
-    selectedIndex = null;
-    initLinkedSet();
-    buildMarkers(); renderPassageList('');
-    setStatus('Loaded ' + passages.length + ' passages from story/main.twee.');
+    const [pr, lr] = await Promise.all([sb.from('passages').select('*'), sb.from('locks').select('*')]);
+    if (pr.error) throw pr.error;
+    passages = []; saved.clear(); locksMap.clear(); selectedIndex = null;
+    pr.data.forEach(row => {
+      const p = parseTwee(row.source)[0];
+      if (!p) return;
+      passages.push(p);
+      saved.set(p.name, { source: serializePassage(p), version: row.version });
+    });
+    (lr.data || []).forEach(l => locksMap.set(l.name, l));
+    initLinkedSet(); buildMarkers(); renderPassageList('');
+    document.getElementById('editorPanel').innerHTML = '<div class="notice">Select a passage to edit.</div>';
+    renderPresence(); subscribeRealtime(); startHeartbeat();
+    setStatus('Loaded ' + passages.length + ' passages.');
     showNotice('Loaded ' + passages.length + ' passages.', 'success');
-    const geoPassages = passages.filter(p => p.tags.includes('geo') && isFinite(p.lat));
-    if (geoPassages.length > 0) {
-      const lats = geoPassages.map(p => p.lat);
-      const lngs = geoPassages.map(p => p.lng);
-      map.fitBounds([[Math.min(...lats)-0.002, Math.min(...lngs)-0.002],[Math.max(...lats)+0.002, Math.max(...lngs)+0.002]]);
+    const geo = passages.filter(p => p.tags.includes('geo') && isFinite(p.lat));
+    if (geo.length > 0) {
+      const lats = geo.map(p => p.lat), lngs = geo.map(p => p.lng);
+      map.fitBounds([[Math.min(...lats) - 0.002, Math.min(...lngs) - 0.002], [Math.max(...lats) + 0.002, Math.max(...lngs) + 0.002]]);
     }
-  } catch(e) { showNotice('Load failed: ' + e.message, 'error'); setStatus('Load failed.'); }
+  } catch (e) { showNotice('Load failed: ' + friendly(e), 'error'); setStatus('Load failed.'); }
 }
 
 async function saveFile() {
-  if (!publishConfigured()) return;
-  const code = getToken();
-  if (!code) { showNotice('Enter the class code first.', 'error'); return; }
-  if (!fileSha) { showNotice('Load the file first before saving.', 'error'); return; }
-  const msg = document.getElementById('commitMsgInput').value.trim() || 'Update story/main.twee via authoring tool';
-  const content = serializeAll();
-  const files = [{ path: FILE_PATH, contentBase64: btoa(unescape(encodeURIComponent(content))) }];
-  Object.keys(pendingMedia).forEach(path => files.push({ path, contentBase64: pendingMedia[path] }));
-  setStatus('Saving ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' as one commit...');
-  try {
-    const res = await fetch(PUBLISH_URL + '/publish', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Class-Code': code },
-      body: JSON.stringify({ message: msg, files, baseSha: fileSha })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-    fileSha = data.mainSha;
-    pendingMedia = {};
-    showNotice('Saved. Commit: ' + data.commit.slice(0,7), 'success');
-    setStatus('Saved story/main.twee' + (files.length > 1 ? ' + ' + (files.length - 1) + ' media file(s)' : '') + ' in one commit.');
-  } catch(e) { showNotice('Save failed: ' + e.message, 'error'); setStatus('Save failed.'); }
+  if (!myUserId) { showNotice('Join the class first.', 'error'); return false; }
+  setStatus('Saving…');
+  const current = new Set(passages.map(p => p.name));
+  let ok = 0; const problems = [];
+  for (const p of passages) {
+    if (!isDirty(p)) continue;
+    const src = serializePassage(p);
+    const s = saved.get(p.name);
+    const { data, error } = await sb.rpc('save_passage', { p_name: p.name, p_source: src, p_expected: s ? s.version : 0 });
+    if (error) problems.push(p.name + ': ' + friendly(error));
+    else { saved.set(p.name, { source: src, version: data }); ok++; }
+  }
+  for (const [name, s] of [...saved]) {
+    if (current.has(name)) continue;
+    const { error } = await sb.rpc('delete_passage', { p_name: name, p_expected: s.version });
+    if (error) problems.push(name + ': ' + friendly(error)); else saved.delete(name);
+  }
+  if (problems.length) { showNotice('Saved ' + ok + '. Problems: ' + problems.join(' | '), 'error'); setStatus('Saved with problems.'); return false; }
+  showNotice(ok ? 'Saved ' + ok + ' passage(s).' : 'Nothing to save.', 'success');
+  setStatus('Saved.');
+  return true;
 }
+
+async function publishStory() {
+  if (!(await saveFile())) return;
+  const { error } = await sb.functions.invoke('publish');
+  if (error) { showNotice('Publish failed: ' + friendly(error), 'error'); return; }
+  showNotice('Publishing. The public reader updates in about 1–2 minutes.', 'success');
+}
+
+async function enterApp(name) {
+  myName = name;
+  document.getElementById('joinRow').style.display = 'none';
+  document.getElementById('actionRow').style.display = 'flex';
+  await loadFile();
+}
+
+async function joinClass() {
+  const code = document.getElementById('classCode').value.trim();
+  const name = document.getElementById('displayName').value.trim();
+  if (!code || !name) { showNotice('Enter the class code and your name.', 'error'); return; }
+  try {
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) throw r.error;
+      session = r.data.session;
+    }
+    myUserId = session.user.id;
+    const { error } = await sb.rpc('join_class', { p_code: code, p_name: name });
+    if (error) throw error;
+    await enterApp(name);
+  } catch (e) { showNotice('Could not join: ' + friendly(e), 'error'); }
+}
+
+(async function resume() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const { data } = await sb.from('members').select('display_name').eq('user_id', session.user.id).maybeSingle();
+    if (data) { myUserId = session.user.id; await enterApp(data.display_name); }
+  } catch (_) {}
+})();
 
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1333,8 +1316,10 @@ function escAttr(s) {
   return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+document.getElementById('joinBtn').addEventListener('click', joinClass);
 document.getElementById('loadBtn').addEventListener('click', loadFile);
 document.getElementById('saveBtn').addEventListener('click', saveFile);
+document.getElementById('publishBtn').addEventListener('click', publishStory);
 document.getElementById('passageSearch').addEventListener('input', e => renderPassageList(e.target.value));
 document.getElementById('toggleAllPassages').addEventListener('click', () => {
   showAllPassages = !showAllPassages;

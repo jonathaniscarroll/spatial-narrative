@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial Narrative: Student Guide</title>
+<style>
+  :root { --navy:#000080; --panel:#d4d0c8; --ink:#1a1a1a; --muted:#4a4a4a; --paper:#fbfaf6; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:#c0c0c0; color:var(--ink); font:18px/1.6 Georgia,"Times New Roman",serif; }
+  .titlebar { background:linear-gradient(90deg,#000080,#1084d0); color:#fff; font:bold 14px Arial,sans-serif; padding:8px 12px; }
+  .wrap { max-width:720px; margin:0 auto; padding:16px 16px 64px; }
+  .page { background:var(--paper); border:2px solid #000; box-shadow:3px 3px 0 #7f7f7f; padding:24px 20px 32px; }
+  h1 { font-size:30px; line-height:1.2; margin:0 0 8px; color:var(--navy); }
+  h2 { font:bold 22px/1.25 Arial,sans-serif; margin:40px 0 12px; padding:6px 10px; background:var(--navy); color:#fff; }
+  h3 { font:bold 18px Arial,sans-serif; margin:24px 0 6px; }
+  p, li { max-width:64ch; }
+  .lead { font-size:20px; }
+  .btnrow { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0; }
+  .btn { display:inline-block; font:bold 16px Arial,sans-serif; color:#000; text-decoration:none; background:var(--panel);
+         border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040;
+         padding:12px 18px; min-height:44px; }
+  .btn:active { border-top-color:#404040; border-left-color:#404040; border-right-color:#fff; border-bottom-color:#fff; }
+  nav.toc { background:var(--panel); border:2px inset #c0c0c0; padding:12px 16px; margin:24px 0; font-family:Arial,sans-serif; font-size:16px; }
+  nav.toc ol { margin:6px 0 0; padding-left:22px; }
+  nav.toc a { color:#0000cc; }
+  .box { background:#ffffe1; border:1px solid #808080; padding:12px 14px; margin:18px 0; font-family:Arial,sans-serif; font-size:16px; }
+  .box strong:first-child { display:block; margin-bottom:2px; }
+  ol.steps { list-style:none; counter-reset:s; padding:0; }
+  ol.steps > li { counter-increment:s; position:relative; padding:0 0 18px 52px; }
+  ol.steps > li::before { content:counter(s); position:absolute; left:0; top:0; width:36px; height:36px; line-height:36px; text-align:center;
+         background:var(--navy); color:#fff; font:bold 18px Arial,sans-serif; }
+  .tag { font:bold 14px Arial,sans-serif; background:#fff; border:1px solid #808080; padding:1px 6px; white-space:nowrap; }
+  table { border-collapse:collapse; width:100%; font:16px/1.4 Arial,sans-serif; background:#fff; }
+  td, th { border:1px solid #808080; padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--panel); }
+  .choice { display:grid; gap:12px; margin:16px 0; }
+  @media (min-width:640px){ .choice { grid-template-columns:1fr 1fr; } }
+  .choice > div { background:#fff; border:2px solid #000; padding:12px 14px; font-family:Arial,sans-serif; font-size:16px; }
+  .choice h3 { margin-top:0; color:var(--navy); }
+  :focus-visible { outline:3px solid #ff9900; outline-offset:2px; }
+  footer { font:14px Arial,sans-serif; color:var(--muted); margin-top:32px; }
+  @media (max-width:480px){ body{font-size:17px;} h1{font-size:26px;} }
+</style>
+</head>
+<body>
+<div class="titlebar">Spatial Narrative &nbsp;/&nbsp; Student Guide</div>
+<div class="wrap"><main class="page">
+
+<h1>Write a story that only exists in one place</h1>
+<p class="lead">Spatial Narrative lets you write text, images and sound that appear only when someone physically walks up to a spot on the map. The whole class builds one story together, a bit at a time, in any order, on your own schedule.</p>
+
+<div class="btnrow">
+  <a class="btn" href="../author/">Open the authoring tool</a>
+  <a class="btn" href="../">Open the story (reader)</a>
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <strong>On this page</strong>
+  <ol>
+    <li><a href="#what">What this is</a></li>
+    <li><a href="#assignment">The assignment</a></li>
+    <li><a href="#read">Step 1: Read the story outside</a></li>
+    <li><a href="#log-in">Step 2: Log in to the authoring tool</a></li>
+    <li><a href="#choose">Step 3: Choose where your node goes</a></li>
+    <li><a href="#make">Step 4: Make your node</a></li>
+    <li><a href="#link">Step 5: Link it to the story</a></li>
+    <li><a href="#share">Step 6: Save and publish</a></li>
+    <li><a href="#advanced">Going further: facing, second stage, directional variants</a></li>
+    <li><a href="#fixes">If something goes wrong</a></li>
+    <li><a href="#words">Words you will see</a></li>
+  </ol>
+</nav>
+
+<h2 id="what">What this is</h2>
+<p>Each <strong>story point</strong> (also called a <strong>node</strong> or <strong>passage</strong>) is a spot on a map with something to read, see or hear. A reader walks around with their phone. When they get close to a point and stay a moment, it opens.</p>
+<p>A compass on the screen then points toward the next story points that the author chose. Following the compass leads the reader from point to point.</p>
+<p>It is built on <a href="https://twinery.org">Twine</a>, an open-source tool for non-linear stories. It was made so that stories could be tied to the land and only experienced in the place they were written for.</p>
+
+<h2 id="assignment">The assignment</h2>
+<p>This is an ongoing, class-wide <strong>exquisite corpse</strong>: a story built piece by piece, where each writer responds to what came before.</p>
+<p>You do not need to wait for a group or a turn. Whenever you are ready, <strong>write one node</strong>. It can be fiction, poetry, prose, a sound, an image, or any mix. Write it <strong>at the place where you put it</strong> if you can, and use your surroundings as inspiration.</p>
+<p>Pick one of two ways to start:</p>
+<div class="choice">
+  <div><h3>A. Continue someone's node</h3>Read a classmate's node, take it as inspiration, then write a new node at a new place that follows from it. Then add their node under <strong>Linked From</strong> on yours, so theirs points to yours.</div>
+  <div><h3>B. Start a new thread</h3>Write your own node and tick <strong>Linked from Start</strong> so readers can begin there. Others can then link their nodes to yours.</div>
+</div>
+<div class="box"><strong>Why linking matters</strong>A node nobody links to cannot be found by a reader. A reader who has not opened anything yet only sees nodes that are linked from <strong>Start</strong>. After that, they only see the nodes that the node they are standing in points to. Links are how the story grows.</div>
+
+<h2 id="read">Step 1: Read the story outside</h2>
+<p>Do this first so you know what already exists. Use your phone, outdoors, in a browser.</p>
+<ol class="steps">
+  <li>Open <a href="../">the reader</a>.</li>
+  <li>Tap <span class="tag">Start geolocation</span> and allow location access.</li>
+  <li>Tap <span class="tag">Enable compass</span> and allow motion/orientation access.</li>
+  <li>Follow the compass toward a story point. When you arrive, <strong>wait a few seconds</strong>. It loads once you have stayed inside its radius long enough.</li>
+</ol>
+<p>Not outside right now? You can still read nodes in the authoring tool (see step 3).</p>
+
+<h2 id="log-in">Step 2: Log in to the authoring tool</h2>
+<ol class="steps">
+  <li>Open <a href="../author/">the authoring tool</a>. It works on a phone or a laptop.</li>
+  <li>In <strong>Class code</strong>, type the class code from your instructor.</li>
+  <li>In <strong>Your name</strong>, type any name you want others to see.</li>
+  <li>Tap <span class="tag">Join</span>.</li>
+</ol>
+<div class="box"><strong>Where is the class code?</strong>Your instructor gave it to you in class, and it is on your handout. It is not printed on this page on purpose, so that only our class can edit the story.</div>
+<p>After joining you will see <span class="tag">Reload</span>, <span class="tag">Save</span> and <span class="tag">Publish</span> at the top, and a map with blue dots. Each blue dot is an existing story point.</p>
+
+<h2 id="choose">Step 3: Choose where your node goes</h2>
+<h3>Look at what exists</h3>
+<p>On a phone, use the buttons at the bottom to switch between <strong>Map</strong>, <strong>Passages</strong>, <strong>Editor</strong> and <strong>Raw</strong>. On a laptop the map is on the left and the panels are on the right.</p>
+<p>Tap a blue dot, or pick a name in <strong>Passages</strong>, to open it in the <strong>Editor</strong> tab and read what the author wrote.</p>
+<h3>Pick your spot</h3>
+<p>Tap an empty place on the map. A small box asks for a name, so type one and tap <span class="tag">Create</span>.</p>
+<div class="box"><strong>Map will not let you click?</strong>Sometimes you have to tap an existing blue dot first, or tap the <strong>Passages</strong> tab, before the map accepts a new tap. Try that and tap the map again.</div>
+
+<h2 id="make">Step 4: Make your node</h2>
+<p>Your new node opens in the <strong>Editor</strong> tab. Scroll down through the fields.</p>
+<table>
+  <tr><th>Field</th><th>What it does</th></tr>
+  <tr><td><strong>Radius (metres)</strong></td><td>How close a reader must be to trigger your node. New nodes start at 20 m. Use a larger number for open spaces and a smaller one for a precise spot, like a bench or doorway.</td></tr>
+  <tr><td><strong>Dwell (ms)</strong></td><td>How long a reader must stay inside the radius before it opens. The number is in thousandths of a second, so 12000 means 12 seconds.</td></tr>
+  <tr><td><strong>Lede</strong></td><td>A short italic subtitle under the title.</td></tr>
+  <tr><td><strong>Body Text</strong></td><td>Your writing. Write plain prose here. Do not type links in this box; links are added separately in step 5.</td></tr>
+  <tr><td><strong>Image</strong></td><td>Choose a photo and tap <span class="tag">Upload</span>.</td></tr>
+  <tr><td><strong>Audio</strong></td><td>Upload a sound file, tap <span class="tag">Record</span> to record one right there, or pull the sound out of a video (see below).</td></tr>
+</table>
+
+<h3>Get audio from a video</h3>
+<p>Filmed something on your phone and want only its sound? Under <strong>Audio</strong>, find <strong>Or get audio from a video</strong>.</p>
+<ol class="steps">
+  <li>Choose a video file (mp4, mov, m4v or webm). Short clips work best, and anything over 100 MB is refused.</li>
+  <li>Tap <span class="tag">Extract audio</span>.</li>
+  <li>Wait while it works. The first time, it downloads a converter of about 30 MB, so it can take a while on slow Wi-Fi. You will see progress messages as it goes.</li>
+  <li>When it finishes, the sound is uploaded as an MP3 and attached to your node, and a player appears so you can check it. Then tap <span class="tag">Apply Changes</span> and <span class="tag">Save</span>, and <span class="tag">Publish</span> as in step 6.</li>
+</ol>
+<div class="box"><strong>Only the sound is kept</strong>The video itself is not saved or shown to readers. If you want people to see a picture, use the <strong>Image</strong> field with a still photo. To swap the sound later, tap <span class="tag">Remove</span> next to the audio player and add a new one. Do not switch to another passage while it is working, or the audio will not attach.</div>
+<p>The fields for facing, a second stage and directional variants are optional extras. Skip them for your first node, or read <a href="#advanced">Going further</a> when you are ready.</p>
+
+<h2 id="link">Step 5: Link it to the story</h2>
+<p>Links do two things: they make your node findable, and they decide where the reader's compass points after your node opens. Near the bottom of the Editor there are <strong>two lists</strong> and a checkbox.</p>
+
+<h3>Linked Passages vs. Linked From</h3>
+<table>
+  <tr><th>Setting</th><th>What it means</th></tr>
+  <tr><td><strong>Linked Passages</strong></td><td>Nodes <em>this</em> node points to (outgoing). After a reader opens your node, the compass points to these.</td></tr>
+  <tr><td><strong>Linked From</strong></td><td>Nodes that point <em>to</em> your node (incoming). This is how readers arrive at yours. It lists everything that currently links here, and you can add more.</td></tr>
+  <tr><td><strong>Linked from Start</strong></td><td>A checkbox. When ticked, a reader who has not opened anything yet can begin at your node. It also shows up as a <strong>Start</strong> chip under Linked From.</td></tr>
+</table>
+<p>To add to either list, choose a node from the drop-down under it. To remove one, tap the <strong>&#10005;</strong> on its chip.</p>
+
+<h3>If you continued someone's node (path A)</h3>
+<ol class="steps">
+  <li>Open <strong>your</strong> node.</li>
+  <li>Under <strong>Linked From</strong>, choose your classmate's node from the drop-down. Their node now points to yours.</li>
+  <li>Tap <span class="tag">Apply Changes</span>, then <span class="tag">Save</span> and <span class="tag">Publish</span> (step 6).</li>
+</ol>
+<div class="box"><strong>Why this also saves their node</strong>A link is stored inside the node it starts from. So when you add your classmate's node under Linked From, the tool adds one link to <em>their</em> node, and Save writes that small change too. It only adds a link; their words, image and audio stay exactly as they are. Please do not edit anything else in their node.</div>
+
+<h3>If you want your node to lead somewhere</h3>
+<p>Under <strong>Linked Passages</strong>, choose one or more nodes the reader should be pointed toward next. Link to several and you create a branching, choose-your-own-adventure path.</p>
+
+<h3>If you started a new thread (path B): Linked from Start</h3>
+<p>Tick <strong>Linked from Start</strong>. Readers who have not opened any node yet will then see yours on the compass. Only tick it if your node works as a place to <em>begin</em>. If it continues someone else's node, use path A and leave it unticked, so new readers are not sent into the middle of the story.</p>
+<p>Nodes are no longer linked from Start automatically, so a node without a Start tick and without any Linked From entry cannot be found by readers.</p>
+
+<h3>Removing a Start link</h3>
+<p>Untick <strong>Linked from Start</strong>, or tap the <strong>&#10005;</strong> on the <strong>Start</strong> chip under Linked From. Then tap <span class="tag">Apply Changes</span>, <span class="tag">Save</span> and <span class="tag">Publish</span>. Make sure your node still has at least one other way in, or readers will lose access to it.</p>
+
+<h2 id="share">Step 6: Save and publish</h2>
+<p>The order matters:</p>
+<ol class="steps">
+  <li>Tap <span class="tag">Apply Changes</span> at the bottom of the Editor. This keeps your edits.</li>
+  <li>Tap <span class="tag">Save</span> at the top. Your work is now stored for the class.</li>
+  <li>Tap <span class="tag">Publish</span> at the top. This rebuilds the public story so others can find your node.</li>
+</ol>
+<p>After you publish, give it a minute or two, then reload <a href="../">the reader</a>. Your node should be there.</p>
+
+<h2 id="advanced">Going further: facing, second stage, directional variants</h2>
+<p>These optional extras let one place say more than one thing. Use one, all, or none. Test them outside, because heading and timing are hard to judge from a desk.</p>
+
+<h3>Facing threshold</h3>
+<p>After a reader has opened a node, their compass only shows the next nodes they are roughly <em>facing</em>. By default that means within 35 degrees of where they are pointing. Turn away and the marker drops off the list.</p>
+<p>Fill in the facing field on a node to change this for that node. A smaller number, like 15, means a reader has to aim straight at it, which suits a hidden or hard-to-find place. A larger number, like 90, makes it easy to spot. Leave it empty to use the default.</p>
+<div class="box"><strong>Not applied at the start</strong>A reader who has not opened anything yet sees every Start node on the compass, whichever way they face. Facing only matters after the first node opens.</div>
+
+<h3>Second stage: After and Then</h3>
+<p>A second stage lets a node change if a reader stays. The place reveals more after they have been there a while.</p>
+<ol class="steps">
+  <li>Make the second-stage text as its own passage. Tap <span class="tag">New Passage</span> in the toolbar, give it a name like <strong>Fountain_late</strong>, and <strong>leave Tags empty</strong>. It does not need a spot on the map.</li>
+  <li>Open your main node. In the <strong>After</strong> field, type how long to wait after the node opens. Like Dwell, it is in thousandths of a second, so 30000 means 30 seconds.</li>
+  <li>In the <strong>Then</strong> field, choose <strong>Fountain_late</strong>.</li>
+  <li>Write the second-stage text in the new passage. It can have its own lede, image and audio.</li>
+  <li>Tap <span class="tag">Apply Changes</span>, <span class="tag">Save</span> and <span class="tag">Publish</span>.</li>
+</ol>
+<p>In the reader, the first text appears when the node opens. After the time you set, the page switches to the second-stage text. You need both After and Then for this to work.</p>
+
+<h3>Directional variants</h3>
+<p>A directional variant shows different text depending on which way the reader is facing while standing in your node. Facing the harbour can show one passage, facing the street another.</p>
+<ol class="steps">
+  <li>Make each variant as its own passage: tap <span class="tag">New Passage</span>, name it something like <strong>Fountain_north</strong>, and <strong>leave Tags empty</strong>.</li>
+  <li>Open your main node and add a direction rule in the directional section.</li>
+  <li>Type a start angle and an end angle, then choose the variant passage. Angles run clockwise from north: 0 is north, 90 is east, 180 is south, 270 is west.</li>
+  <li>Add more rules for other directions. Use the &#10005; on a rule to remove it.</li>
+  <li>Write the text in each variant, then <span class="tag">Apply Changes</span>, <span class="tag">Save</span> and <span class="tag">Publish</span>.</li>
+</ol>
+<div class="box"><strong>Tips for variants</strong>Your main node's own text is what readers see when no rule matches, so write it to stand on its own. If a range crosses north, split it into two rules (for example 315 to 360, and 0 to 45). Keep the ranges from overlapping. Variants and second-stage passages do not need links of their own, because the main node carries the links.</div>
+<p>You can combine all of these on one node. A single place can have a tight facing threshold, a set of directional variants, and a second stage.</p>
+
+<h2 id="fixes">If something goes wrong</h2>
+<table>
+  <tr><th>Problem</th><th>Try this</th></tr>
+  <tr><td>Map ignores my taps</td><td>Tap an existing blue dot, or the Passages tab, then tap the map again.</td></tr>
+  <tr><td>I cannot find my node in the reader</td><td>Did you press Publish? Wait a couple of minutes and reload. Then check the node is reachable (next row).</td></tr>
+  <tr><td>Nobody can reach my node</td><td>Open it and look at <strong>Linked From</strong>. It needs at least one entry: a classmate's node, or Start. If it is empty, add a node there or tick <strong>Linked from Start</strong>, then Apply Changes, Save and Publish.</td></tr>
+  <tr><td>New readers do not see my node at the start</td><td>It is not ticked <strong>Linked from Start</strong>. Tick it only if it is a good place to begin.</td></tr>
+  <tr><td>I do not see a classmate's new node</td><td>Tap <span class="tag">Reload</span> at the top of the authoring tool.</td></tr>
+  <tr><td>It says someone else is editing a node</td><td>Only one person can edit a node at a time. This also happens when you add a link from their node to yours, since that edits their node. Wait two minutes and press Save again. If it keeps happening, tell your instructor.</td></tr>
+  <tr><td>I added a link by mistake</td><td>Tap the &#10005; on that chip in Linked Passages or Linked From, then Apply Changes, Save and Publish.</td></tr>
+  <tr><td>The compass does nothing on my phone</td><td>Tap Enable compass and allow motion access. On iPhone it must be granted each time you open the page.</td></tr>
+  <tr><td>The story point will not open when I arrive</td><td>Stay still for the dwell time, and check that location is on and accurate. GPS can drift by 10 m or more, so authors should not set the radius too small.</td></tr>
+  <tr><td>I made a mistake in my node</td><td>Reopen it, fix it, then Apply Changes, Save and Publish again.</td></tr>
+  <tr><td>&ldquo;Could not load the audio converter&rdquo;</td><td>The converter downloads the first time you use it. Check your connection and try again. If it keeps failing, upload an audio file or use Record instead.</td></tr>
+  <tr><td>&ldquo;We could not find any sound in that video&rdquo;</td><td>The clip has no audio track, or it was recorded muted. Try a different clip, or upload an audio file instead.</td></tr>
+  <tr><td>&ldquo;That video is too large&rdquo;</td><td>Videos over 100 MB are refused, and some phones run out of memory on long clips. Trim it to a shorter clip and try again.</td></tr>
+  <tr><td>My second stage never appears</td><td>Both <strong>After</strong> and <strong>Then</strong> must be filled in, and you have to stay in the node for the whole After time. Remember it is in thousandths of a second.</td></tr>
+  <tr><td>My directional variant never shows</td><td>Check the angle range and that you chose the variant passage in the rule. Make sure the reader is actually facing that way, and that you tapped Apply Changes before Save.</td></tr>
+  <tr><td>A variant or second-stage passage is not on the map</td><td>That is normal. They have no spot of their own, so find them in the <strong>Passages</strong> list.</td></tr>
+</table>
+<p>Still stuck? Email your instructor: <a href="mailto:jonathancarroll@nscad.ca">jonathancarroll@nscad.ca</a></p>
+
+<h2 id="words">Words you will see</h2>
+<table>
+  <tr><td><strong>Node / story point / passage</strong></td><td>One location with its text, image and audio. These all mean the same thing.</td></tr>
+  <tr><td><strong>Radius</strong></td><td>How close you need to be to trigger a node.</td></tr>
+  <tr><td><strong>Dwell</strong></td><td>How long you need to stay in the radius before it opens.</td></tr>
+  <tr><td><strong>Linked Passages</strong></td><td>Nodes this node points to. The compass shows them after this node opens.</td></tr>
+  <tr><td><strong>Linked From</strong></td><td>Nodes that point to this node. Also called incoming links.</td></tr>
+  <tr><td><strong>Start</strong></td><td>The opening of the story. Nodes linked from Start are where a new reader can begin.</td></tr>
+  <tr><td><strong>Facing threshold</strong></td><td>How precisely a reader must point their phone at a node, in degrees, before it shows on the compass. Default 35.</td></tr>
+  <tr><td><strong>Second stage (After / Then)</strong></td><td>A second passage that replaces the first after a set time spent in the node.</td></tr>
+  <tr><td><strong>Directional variant</strong></td><td>An extra passage shown instead of the main one when the reader faces a chosen range of compass angles.</td></tr>
+  <tr><td><strong>Exquisite corpse</strong></td><td>A collaborative game in which each person adds to a work after seeing only a little of what came before.</td></tr>
+</table>
+
+<footer>Built on Twine and SugarCube. Made for site-specific writing.</footer>
+</main></div>
+</body>
+</html>
