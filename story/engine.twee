@@ -25,7 +25,6 @@ Geo Passage Navigator Core
   unlocked: [],
   error: "",
   mode: "Idle",
-  gray: false,
   dwellMs: 12000,
   headingThreshold: 35,
   stageSince: null,
@@ -35,28 +34,21 @@ Geo Passage Navigator Core
 
 :: StoryInterface
 <div class="window">
-  <div class="titlebar">
-    <div>Geo Passage Navigator Core - Netscape Style</div>
-    <div class="buttons">
-      <div class="box"></div><div class="box"></div><div class="box"></div>
-    </div>
+  <div class="topbar">
+    <div class="site-name">Spatial Narrative</div>
+    <nav class="navlinks">
+      <a href="author/" id="authorLink">Author tool</a>
+      <a href="help/" id="helpLink">Help</a>
+    </nav>
   </div>
-
-  <div class="menubar">File &nbsp; Edit &nbsp; View &nbsp; Go &nbsp; Bookmarks &nbsp; Options &nbsp; Directory &nbsp; Help</div>
 
   <div class="toolbar">
     <button class="button95" id="gpsBtn">Start Geolocation</button>
     <button class="button95" id="orientBtn">Enable Compass</button>
-    <button class="button95" id="simBtn">Simulate Walk</button>
-    <button class="button95" id="themeBtn">Gray Mode</button>
-    <input type="password" id="ghTokenInput" class="token-input" placeholder="GitHub token (for comments)" autocomplete="current-password">
+    <span class="account-bar" id="accountBar"></span>
   </div>
 
   <div class="layout">
-    <div class="marquee-box">
-      <marquee behavior="scroll" direction="left">LIVE STORY PASSAGE VIEWER :: ACTIVE PASSAGE OPENS BY PROXIMITY :: COMPASS POINTS TO LINKED NODES :: BODY TEXT CAN SHIFT BY DWELL AND DIRECTION :: BEST VIEWED ON A SECURE MOBILE BROWSER</marquee>
-    </div>
-
     <table class="core">
       <tr>
         <td width="62%">
@@ -105,7 +97,6 @@ Geo Passage Navigator Core
 
   <div class="statusbar">
     <div id="statusText">Geolocation and orientation both require secure context permissions.</div>
-    <div>Done</div>
   </div>
 </div>
 
@@ -137,34 +128,43 @@ a { color: #0000cc; }
   box-shadow: 3px 3px 0 #7f7f7f;
 }
 
-.titlebar {
-  background: linear-gradient(90deg, #000080, #1084d0);
-  color: #fff;
-  padding: 6px 8px;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 14px;
-  font-weight: bold;
+.topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #000080;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-.titlebar .buttons {
+.topbar .site-name {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.navlinks {
   display: flex;
-  gap: 4px;
+  gap: 8px;
 }
 
-.titlebar .box {
-  width: 14px;
-  height: 14px;
-  background: #d4d0c8;
-  border-top: 2px solid #fff;
-  border-left: 2px solid #fff;
-  border-right: 2px solid #404040;
-  border-bottom: 2px solid #404040;
+.navlinks a {
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  text-decoration: none;
 }
 
-.menubar, .toolbar, .statusbar {
+.navlinks a:hover,
+.navlinks a:focus-visible {
+  background: #fff;
+  color: #000080;
+}
+
+.toolbar, .statusbar {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   background: #d4d0c8;
@@ -184,16 +184,34 @@ a { color: #0000cc; }
   margin: 2px 3px 2px 0;
 }
 
-.token-input {
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.account-bar input {
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 12px;
+  font-size: 13px;
   border: 2px inset #808080;
   padding: 3px 6px;
   background: #fff;
   height: 26px;
-  flex: 1;
+  width: 130px;
   min-width: 0;
-  max-width: 200px;
+}
+
+.account-bar .who {
+  font-weight: bold;
+}
+
+.account-msg {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: #800000;
+  text-align: right;
 }
 
 .layout {
@@ -402,15 +420,6 @@ table.core td {
   border-bottom: 2px solid #ffffff;
 }
 
-.marquee-box {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 12px;
-  background: #ffffe1;
-  border: 1px solid #808080;
-  padding: 4px;
-  margin-bottom: 10px;
-}
-
 .statusbar {
   display: flex;
   justify-content: space-between;
@@ -525,10 +534,10 @@ table.core td {
     height: 200px;
   }
 
-  .token-input {
-    max-width: 100%;
-    font-size: 16px;
-  }
+  .account-bar { margin-left: 0; width: 100%; }
+  .account-bar input { font-size: 16px; width: 100%; flex: 1 1 140px; }
+  .account-msg { text-align: left; }
+  .navlinks a { padding: 10px 12px; }
 }
 
 :: Story JavaScript [script]
@@ -927,69 +936,131 @@ setup.geo.getShownPassage = function () {
   return setup.geo.getParsedPassageByName(v.displayed);
 };
 
-// ── Comments via GitHub Issues ─────────────────────────────────────────────
-var _geoCommentsOwner   = 'jonathaniscarroll';
-var _geoCommentsRepo    = 'spatial-narrative';
-var _geoCommentsBase    = 'https://api.github.com/repos/' + _geoCommentsOwner + '/' + _geoCommentsRepo;
-var _geoCommentsCache   = Object.create(null);
-var _geoCurrentPassage  = null;
+// ── Classroom session (Supabase) ───────────────────────────────────────────
+// Same project, same anonymous session and same class code as the authoring tool.
+// supabase-js keeps the session in localStorage for this origin, so signing in
+// here also signs you in at /author/ and vice versa.
+var _geoCurrentPassage = null;
 
+setup.geo.auth = { sb: null, name: null, ready: null, formOpen: false, msg: '' };
+
+setup.geo.auth._loadScript = function (src) {
+  return new Promise(function (resolve, reject) {
+    var el = document.createElement('script');
+    el.src = src;
+    el.onload = resolve;
+    el.onerror = function () { reject(new Error('Could not load ' + src)); };
+    document.head.appendChild(el);
+  });
+};
+
+setup.geo.auth.init = function () {
+  var a = setup.geo.auth;
+  if (a.ready) { return a.ready; }
+  a.ready = (async function () {
+    if (!window.CLASSROOM_CONFIG) { await a._loadScript('author/config.js'); }
+    if (!window.supabase) {
+      await a._loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    }
+    var cfg = window.CLASSROOM_CONFIG;
+    a.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    var sess = (await a.sb.auth.getSession()).data.session;
+    if (sess) {
+      var r = await a.sb.from('members').select('display_name')
+        .eq('user_id', sess.user.id).maybeSingle();
+      if (r.data) { a.name = r.data.display_name; }
+    }
+    a.renderAccount();
+    return a.sb;
+  })();
+  a.ready.catch(function (e) {
+    a.msg = 'Class sign-in unavailable: ' + e.message;
+    a.renderAccount();
+  });
+  return a.ready;
+};
+
+setup.geo.auth.join = async function (code, name) {
+  var a = setup.geo.auth;
+  code = (code || '').trim();
+  name = (name || '').trim();
+  if (!code || !name) { a.msg = 'Enter the class code and your name.'; a.renderAccount(); return; }
+  try {
+    var sb = await a.init();
+    var sess = (await sb.auth.getSession()).data.session;
+    if (!sess) {
+      var r = await sb.auth.signInAnonymously();
+      if (r.error) { throw r.error; }
+    }
+    var j = await sb.rpc('join_class', { p_code: code, p_name: name });
+    if (j.error) { throw j.error; }
+    a.name = name;
+    a.formOpen = false;
+    a.msg = '';
+    a.renderAccount();
+    if (_geoCurrentPassage) { setup.geo.comments.load(_geoCurrentPassage); }
+  } catch (e) {
+    var m = (e && e.message) || String(e);
+    a.msg = /bad_code/.test(m) ? 'That class code is not right.' : 'Could not sign in: ' + m;
+    a.renderAccount();
+  }
+};
+
+setup.geo.auth.leave = async function () {
+  var a = setup.geo.auth;
+  try { if (a.sb) { await a.sb.auth.signOut(); } } catch (_) {}
+  a.name = null;
+  a.msg = '';
+  a.renderAccount();
+  if (_geoCurrentPassage) { setup.geo.comments.load(_geoCurrentPassage); }
+};
+
+setup.geo.auth.renderAccount = function () {
+  var a  = setup.geo.auth;
+  var el = document.getElementById('accountBar');
+  if (!el) { return; }
+  var sig = [a.name || '', a.formOpen ? 1 : 0, a.msg].join('|');
+  if (el.dataset.sig === sig && el.firstChild) { return; }
+  el.dataset.sig = sig;
+  el.innerHTML = '';
+
+  function add(tag, props, text) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { n[k] = props[k]; });
+    if (text) { n.textContent = text; }
+    el.appendChild(n);
+    return n;
+  }
+
+  if (a.name) {
+    add('span', { className: 'who' }, 'Signed in: ' + a.name);
+    add('button', { className: 'button95', type: 'button' }, 'Sign out')
+      .addEventListener('click', a.leave);
+  } else if (a.formOpen) {
+    var code = add('input', { type: 'password', id: 'acctCode', placeholder: 'Class code',
+                              autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+    var nm   = add('input', { type: 'text', id: 'acctName', placeholder: 'Your name',
+                              maxLength: 40, autocomplete: 'off', spellcheck: false });
+    var go   = add('button', { className: 'button95', type: 'button' }, 'Join');
+    var no   = add('button', { className: 'button95', type: 'button' }, 'Cancel');
+    go.addEventListener('click', function () { a.join(code.value, nm.value); });
+    nm.addEventListener('keydown', function (e) { if (e.key === 'Enter') { go.click(); } });
+    no.addEventListener('click', function () { a.formOpen = false; a.msg = ''; a.renderAccount(); });
+  } else {
+    add('button', { className: 'button95', type: 'button' }, 'Class sign-in')
+      .addEventListener('click', function () { a.formOpen = true; a.msg = ''; a.renderAccount(); });
+  }
+  if (a.msg) { add('div', { className: 'account-msg', role: 'status' }, a.msg); }
+};
+
+// ── Field notes (Supabase table `comments`) ────────────────────────────────
 setup.geo.comments = {};
 
-setup.geo.comments._getToken = function () {
-  var el = document.getElementById('ghTokenInput');
-  return el ? el.value.trim() : '';
-};
-
-setup.geo.comments._issueTitle = function (passageName) {
-  return '[passage] ' + passageName;
-};
-
-setup.geo.comments._findIssue = async function (passageName) {
-  var title = setup.geo.comments._issueTitle(passageName);
-  var res = await fetch(
-    _geoCommentsBase + '/issues?state=open&labels=geo-comment&per_page=100',
-    { headers: { 'Accept': 'application/vnd.github.v3+json' } }
-  );
-  if (!res.ok) { return null; }
-  var issues = await res.json();
-  var found  = issues.find(function (i) { return i.title === title; });
-  return found ? found.number : null;
-};
-
-setup.geo.comments._createIssue = async function (passageName) {
-  var token = setup.geo.comments._getToken();
-  if (!token) { return null; }
-  var res = await fetch(_geoCommentsBase + '/issues', {
-    method: 'POST',
-    headers: {
-      'Authorization': 'token ' + token,
-      'Accept': 'application/vnd.github.v3+json',
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      title: setup.geo.comments._issueTitle(passageName),
-      body:  'Field notes left by readers at the geo passage **' + passageName + '**. ' +
-             'Each comment was posted from within the passage radius.',
-      labels: ['geo-comment']
-    })
-  });
-  if (!res.ok) { return null; }
-  var data = await res.json();
-  return data.number;
-};
-
-setup.geo.comments._ensureIssue = async function (passageName) {
-  if (_geoCommentsCache[passageName] && _geoCommentsCache[passageName].issueNumber) {
-    return _geoCommentsCache[passageName].issueNumber;
-  }
-  var num = await setup.geo.comments._findIssue(passageName);
-  if (!num) { num = await setup.geo.comments._createIssue(passageName); }
-  if (num) {
-    _geoCommentsCache[passageName] = _geoCommentsCache[passageName] || {};
-    _geoCommentsCache[passageName].issueNumber = num;
-  }
-  return num;
+setup.geo.comments._setForm = function (enabled) {
+  var ta  = document.getElementById('commentInput');
+  var btn = document.getElementById('commentSubmit');
+  if (ta)  { ta.disabled  = !enabled; }
+  if (btn) { btn.disabled = !enabled; }
 };
 
 setup.geo.comments.load = async function (passageName) {
@@ -999,41 +1070,26 @@ setup.geo.comments.load = async function (passageName) {
   var status = document.getElementById('commentStatus');
   if (!panel || !list) { return; }
   panel.style.display = '';
-  list.innerHTML = '<div class="comment-empty">Loading field notes\u2026</div>';
   if (status) { status.textContent = ''; }
+  list.innerHTML = '<div class="comment-empty">Loading field notes\u2026</div>';
 
   try {
-    var title = setup.geo.comments._issueTitle(passageName);
-    var res = await fetch(
-      _geoCommentsBase + '/issues?state=open&labels=geo-comment&per_page=100',
-      { headers: { 'Accept': 'application/vnd.github.v3+json' } }
-    );
-    var issueNumber = null;
-    if (res.ok) {
-      var issues = await res.json();
-      var found  = issues.find(function (i) { return i.title === title; });
-      if (found) {
-        issueNumber = found.number;
-        _geoCommentsCache[passageName] = _geoCommentsCache[passageName] || {};
-        _geoCommentsCache[passageName].issueNumber = found.number;
-      }
-    }
-
-    if (!issueNumber) {
-      list.innerHTML = '<div class="comment-empty">No field notes yet. Be the first.</div>';
+    var sb = await setup.geo.auth.init();
+    if (!setup.geo.auth.name) {
+      list.innerHTML = '<div class="comment-empty">Use \u201cClass sign-in\u201d above to read and leave field notes.</div>';
+      setup.geo.comments._setForm(false);
       return;
     }
-
-    var cRes = await fetch(
-      _geoCommentsBase + '/issues/' + issueNumber + '/comments?per_page=100',
-      { headers: { 'Accept': 'application/vnd.github.v3+json' } }
-    );
-    if (!cRes.ok) { throw new Error('HTTP ' + cRes.status); }
-    var comments = await cRes.json();
-    _geoCommentsCache[passageName].comments = comments;
-    setup.geo.comments.render(passageName, comments);
+    setup.geo.comments._setForm(true);
+    var res = await sb.from('comments')
+      .select('display_name, body, created_at')
+      .eq('passage', passageName)
+      .order('created_at', { ascending: true })
+      .limit(100);
+    if (res.error) { throw res.error; }
+    setup.geo.comments.render(passageName, res.data);
   } catch (e) {
-    list.innerHTML = '<div class="comment-empty">Could not load notes: ' + e.message + '</div>';
+    list.innerHTML = '<div class="comment-empty">Could not load notes: ' + (e.message || e) + '</div>';
   }
 };
 
@@ -1053,7 +1109,7 @@ setup.geo.comments.render = function (passageName, comments) {
     var dateStr = date.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
     var meta = document.createElement('div');
     meta.className = 'comment-meta';
-    meta.textContent = (c.user ? c.user.login : 'anonymous') + ' \u2014 ' + dateStr;
+    meta.textContent = (c.display_name || 'anonymous') + ' \u2014 ' + dateStr;
     var body = document.createElement('div');
     body.className = 'comment-body';
     body.textContent = c.body;
@@ -1068,10 +1124,9 @@ setup.geo.comments.post = async function (passageName, text) {
   var status = document.getElementById('commentStatus');
   var input  = document.getElementById('commentInput');
   var btn    = document.getElementById('commentSubmit');
-  var token  = setup.geo.comments._getToken();
 
-  if (!token) {
-    if (status) { status.textContent = 'Paste a GitHub token into the token field to post.'; }
+  if (!setup.geo.auth.name) {
+    if (status) { status.textContent = 'Sign in with the class code to post.'; }
     return;
   }
   if (!text || !text.trim()) {
@@ -1083,32 +1138,25 @@ setup.geo.comments.post = async function (passageName, text) {
   if (status) { status.textContent = 'Posting\u2026'; }
 
   try {
-    var issueNumber = await setup.geo.comments._ensureIssue(passageName);
-    if (!issueNumber) { throw new Error('Could not find or create issue.'); }
-
-    var v      = State.variables.geo;
-    var coords = v.current
-      ? '\n\n---\n*Posted at ' + v.current.lat.toFixed(5) + ', ' + v.current.lng.toFixed(5) + '*'
-      : '';
-
-    var res = await fetch(_geoCommentsBase + '/issues/' + issueNumber + '/comments', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ body: text.trim() + coords })
+    var sb = await setup.geo.auth.init();
+    var v  = State.variables.geo;
+    var res = await sb.rpc('post_comment', {
+      p_passage: passageName,
+      p_body:    text.trim(),
+      p_lat:     v.current ? v.current.lat : null,
+      p_lng:     v.current ? v.current.lng : null
     });
-    if (!res.ok) {
-      var err = await res.json();
-      throw new Error(err.message || 'HTTP ' + res.status);
-    }
+    if (res.error) { throw res.error; }
     if (status) { status.textContent = 'Note posted.'; }
     if (input)  { input.value = ''; }
-    setTimeout(function () { setup.geo.comments.load(passageName); }, 400);
+    setup.geo.comments.load(passageName);
   } catch (e) {
-    if (status) { status.textContent = 'Failed: ' + e.message; }
+    var m = (e && e.message) || String(e);
+    if (status) {
+      status.textContent = /slow_down/.test(m) ? 'Wait a few seconds between notes.'
+                         : /not_member/.test(m) ? 'Sign in with the class code to post.'
+                         : 'Failed: ' + m;
+    }
   } finally {
     if (btn) { btn.disabled = false; }
   }
@@ -1416,39 +1464,8 @@ setup.geo.handleOrientation = function (event) {
   setup.geo.refresh();
 };
 
-setup.geo.simulate = function () {
-  var v = State.variables.geo;
-  setup.geo.setMode('Simulated walk');
-  var path = [
-    { lat: 44.6492, lng: -63.5760, heading: 122 },
-    { lat: 44.6488, lng: -63.5752, heading: 115 },
-    { lat: 44.6478, lng: -63.5735, heading: 108 },
-    { lat: 44.6476, lng: -63.5728, heading: 180 },
-    { lat: 44.6467, lng: -63.5708, heading: 128 },
-    { lat: 44.6464, lng: -63.5699, heading: 96 }
-  ];
-  var i = 0;
-  v.current = { lat: path[0].lat, lng: path[0].lng };
-  v.heading = path[0].heading;
-  setup.geo.refresh();
-  if (setup.geo.simTimer) { clearInterval(setup.geo.simTimer); }
-  setup.geo.simTimer = setInterval(function () {
-    i += 1;
-    if (i >= path.length) { clearInterval(setup.geo.simTimer); return; }
-    v.current = { lat: path[i].lat, lng: path[i].lng };
-    v.heading = path[i].heading;
-    setup.geo.refresh();
-  }, 1600);
-};
-
-setup.geo.toggleGrayMode = function () {
-  State.variables.geo.gray = !State.variables.geo.gray;
-  document.body.style.filter = State.variables.geo.gray ? 'grayscale(0.15) contrast(1.02)' : '';
-};
-
 setup.geo.bindUI = function () {
-  var ids = { gpsBtn: setup.geo.startGeolocation, orientBtn: setup.geo.enableOrientation,
-              simBtn: setup.geo.simulate, themeBtn: setup.geo.toggleGrayMode };
+  var ids = { gpsBtn: setup.geo.startGeolocation, orientBtn: setup.geo.enableOrientation };
   Object.keys(ids).forEach(function (id) {
     var btn = document.getElementById(id);
     if (btn && !btn.dataset.bound) {
@@ -1456,6 +1473,8 @@ setup.geo.bindUI = function () {
       btn.dataset.bound = '1';
     }
   });
+  setup.geo.auth.init();
+  setup.geo.auth.renderAccount();
 };
 
 setup.geo.startHeartbeat = function () {
@@ -1469,505 +1488,3 @@ $(document).on(':passagerender', function () {
   setup.geo.startHeartbeat();
   setup.geo.refresh();
 });
-
-:: Start
-You are standing inside a geolocated SugarCube story.
-
-The body text is controlled by the nearest resolved geo passage. Links below connect geo nodes to this Start passage -- they appear in the compass panel on load so you can see all your nodes before starting GPS.
-
-[[Halifax]]
-[[Sydney]]
-
-:: Halifax [geo]
-@geo 44.6488,-63.5752,50000
-@lede Halifax, Nova Scotia — enter the city radius to unlock nearby passages.
-@dwell 5000
-You are within range of Halifax. The story passages in this city are now active.
-
-[[FerryTerminal]]
-[[ClockTower]]
-[[Waterline]]
-[[Resolutes Club]]
-[[Irving]]
-[[citadel1]]
-[[radstorm]]
-[[G8_WorldTradeCentre]]
-[[G8_GrandParade]]
-[[G8_Commons]]
-[[G8_Harbourfront]]
-[[G8_CitadelLookout]]
-[[G8_RoutePoint]]
-[[Palula]]
-[[Academy]]
-[[bird noise]]
-[[field notes marginal rd]]
-[[sometimes a spot for dancing]]
-[[samuel cunard]]
-[[Hilford resting place]]
-
-:: Sydney [geo]
-@geo 46.1368,-60.1942,50000
-@lede Sydney, Cape Breton — enter the city radius to unlock nearby passages.
-@dwell 5000
-You are within range of Sydney. The story passages in this city are now active.
-
-[[the wrong john carroll]]
-
-:: FerryTerminal [geo harbour]
-@geo 44.6488,-63.5752,45
-@lede Low metal hum from the harbour.
-@dwell 12000
-@after 12000
-@then FerryTerminal_late
-@dir 315-45:FerryTerminal_north
-@dir 46-135:FerryTerminal_east
-@dir 136-225:FerryTerminal_south
-@dir 226-314:FerryTerminal_west
-You arrive at the edge condition between ticketing, weather, and departure.
-
-:: FerryTerminal_late
-@lede The terminal settles into duration.
-The machinery fades into a waiting-system. Time is now the primary architecture.
-
-:: FerryTerminal_north
-@lede Facing north.
-The harbour reads as weather, opening, and outward route.
-
-:: FerryTerminal_east
-@lede Facing east.
-The terminal becomes infrastructure, ticketing, queue, and edge management.
-
-:: FerryTerminal_south
-@lede Facing south.
-The site contracts into return, enclosure, and procedural delay.
-
-:: FerryTerminal_west
-@lede Facing west.
-Metal, water, and older logistics push back through the present interface.
-
-:: ClockTower [geo signal history]
-@geo 44.6476,-63.5728,35
-@lede A vertical metronome.
-@dwell 12000
-@dir 300-60:ClockTower_north
-The city keeps time through stone, repetition, and vantage.
-
-:: ClockTower_north
-@lede Facing the upper city.
-The clock stops reading as ornament and starts reading as command.
-
-:: Waterline [geo threshold]
-@geo 44.6464,-63.5699,30
-@lede Exposure to wind and open distance.
-@dwell 10000
-At the waterline the narrative becomes weather-first.
-
-:: Resolutes Club [geo]
-@geo 44.635722,-63.572139,15
-@lede A narrow service edge behind the club.
-@dwell 15000
-@after 10000
-@then ResolutesClub_late
-@dir 80-160:ResolutesClub_east
-i saw a shiny beacon
-neath the surface of the sea
-it shone a simple sunlight syrup
-resolutely unto me
-
-[[Palula]]
-
-:: ResolutesClub_late
-@lede The site narrows into residue.
-What first looked like a threshold begins to feel like aftermath.
-
-:: ResolutesClub_east
-@lede Facing east.
-No parking down the stairwell
-
-:: Irving [geo]
-@geo 44.635278,-63.571,10
-@lede Refuse, fuel, and back-lot texture.
-@dwell 12000
-the irvings take and take
-and take and take some more
-they think this world is garbage
-and the ground and sky their floor
-
-:: citadel1 [geo]
-@geo 44.647028,-63.578222,30
-@lede First point in the star.
-@dwell 12000
-This is the first place in the citadel to go to today.
-
-:: radstorm [geo]
-@geo 44.652917,-63.584667,30
-@lede radstorm
-@dwell 20000
-@facing 25
-@dir 330-30:radstorm_north
-this is radstorm
-
-:: radstorm_north
-@lede Facing into the stormline.
-The site sharpens into exposure, charge, and warning.
-
-:: Oteasare_north
-@lede Facing north.
-North-facing version of the passage. This is north
-
-[[G8_WTC_north]]
-[[Resolutes Club]]
-
-:: Oteasare_east
-@lede Facing east.
-East-facing version of the passage.
-
-:: Oteasare_south
-@lede Facing south.
-South-facing version of the passage.
-
-:: Oteasare_west
-@lede Facing west.
-West-facing version of the passage.
-
-:: G8_WorldTradeCentre [geo g8]
-@geo 44.642344,-63.572234,35
-@lede Arrival in the vertical lobby of the summit.
-@dwell 15000
-@after 15000
-@then G8_WorldTradeCentre_late
-@dir 315-45:G8_WTC_north
-@dir 135-225:G8_WTC_south
-Motorcades thread up Argyle and Cumberland, a slow choreography of steel and flags.
-
-In the glass atrium the temperature shifts: jacket off, badge on, air thick with protocol.
-
-:: G8_WorldTradeCentre_late
-@lede After the opening session the building feels like a sealed instrument.
-Escalators carry delegates between plenary and side rooms, each floor holding a different version of the world.
-
-Outside, the streets tighten into barricades and orange mesh.
-
-:: G8_WTC_north
-@lede Facing uphill toward Citadel and the hotels.
-From here the summit reads as a sloped corridor: interpreters, security, elevators, and hurried small talk.
-
-:: G8_WTC_south
-@lede Facing downhill toward the harbour.
-Looking south, the event slides into its backdrop: cranes, water, and the sound of distant horns.
-
-:: G8_GrandParade [geo g8]
-@geo 44.648043,-63.574883,25
-@lede The civic square under lights.
-@dwell 15000
-@after 15000
-@then G8_GrandParade_late
-@dir 300-60:G8_GrandParade_cityhall
-@dir 120-240:G8_GrandParade_church
-Crowds press along Barrington, media vans parked in a ring, cables looping over the cobbles.
-
-The cenotaph stands between the podium and the line of microphones.
-
-:: G8_GrandParade_late
-@lede After the speeches the square turns back into ground.
-Metal barriers sit where the front row was, paper flags and coffee cups resting against them.
-
-The sound system hums once before being shut off.
-
-:: G8_GrandParade_cityhall
-@lede Facing Halifax City Hall.
-The stone facade becomes a backdrop for talking points, light washed over brick and windows.
-
-:: G8_GrandParade_church
-@lede Facing St. Paul's.
-The summit glances off older architecture: stained glass, a bell tower, wooden doors closed against the noise.
-
-:: G8_Commons [geo g8]
-@geo 44.642975,-63.586897,60
-@lede The parking lot and playing fields become a temporary village.
-@dwell 18000
-@after 15000
-@then G8_Commons_late
-Rows of temporary structures stand where soccer goals used to be.
-
-Generators pulse, cables run under metal ramps, white tents hold accreditation and security.
-
-:: G8_Commons_late
-@lede The day settles into repetition.
-Lanyards flip in the wind as people move between shuttle buses and checkpoints.
-
-Beyond the fence the usual dog walkers trace the edge of the event.
-
-:: G8_Harbourfront [geo g8]
-@geo 44.646,-63.5695,40
-@lede The summit's edge condition at the waterline.
-@dwell 15000
-@dir 315-45:G8_Harbourfront_north
-@dir 225-315:G8_Harbourfront_west
-Delegation dinners occupy the restaurants along the boardwalk.
-
-Security watches the gaps between patios, checking badges against silhouettes.
-
-:: G8_Harbourfront_north
-@lede Facing back toward downtown.
-From the boardwalk the summit looks like a stack of lit rooms rising over Argyle and Barrington.
-
-:: G8_Harbourfront_west
-@lede Facing out toward the harbour mouth.
-Ships sit in the channel as if waiting for a different kind of meeting.
-
-:: G8_CitadelLookout [geo g8]
-@geo 44.6478,-63.579,40
-@lede Elevated view of the grid during the summit.
-@dwell 18000
-From the slope above Brunswick Street, the road closures show up as gaps in the usual flow.
-
-Helicopters mark the airspace, one small circle at a time.
-
-:: G8_RoutePoint [geo g8]
-@geo 44.6439,-63.5736,25
-@lede One bend in the motorcade route.
-@dwell 12000
-On this corner the wait feels longer than the procession.
-
-Police radios crackle, neighbours stand back from the curb, and then the line of cars arrives all at once.
-
-:: Palula [geo img Palula.jpeg]
-@geo 44.636128,-63.572082,20
-@dwell 12000
-@img Palula.jpeg
-This is where palula lives
-
-:: Academy [geo]
-@geo 44.646,-63.576046,5
-@lede Top of the fire escape stairs
-@dwell 8000
-@after 10000
-@then Academy_late
-@dir 45-135:Academy_east
-@dir 135-225:Academy_south
-@dir 225-315:Academy_west
-@dir 315-45:Academy_north
-Stop here. Don't move. The door counts seconds.
-
-The compass is live: your next checkpoint is already marked.
-
-Boopbooop
-
-[[Academy_SideEast]]
-[[Academy_FrontWest]]
-
-:: Academy_late
-@lede The entrance has registered you. Something shifts.
-You've been standing here long enough that the building has taken notice. A light in the upper corridor was on when you arrived. It is no longer on.
-
-The next node is around the corner to your right — the east flank. The fire escape will be visible. Go there only when the compass confirms it.
-
-:: Academy_north
-@lede Facing north: Citadel Hill rises behind the building like a wall.
-The fortification and the academy share a sightline. One was built to command the harbour; the other, to command the curriculum. From here you can see how the hill uses the building as a lower step.
-
-Clue collected: the hilltop was here first.
-
-:: Academy_east
-@lede world trade convention centre
-The view of the harbour completely blocked by looming glass.
-
-The rooftop of the adjacent building - pigeon home, non-human space.
-
-[[Academy_east_WorldTradeCentre]]
-
-:: Academy_south
-@lede Back inside
-Did you place the cinderblock against the door?
-If so, you may re-enter the building.
-
-[[Academy_south_Re-enter]]
-
-:: Academy_west
-@lede Citadel hill, Brunswick street. Tree
-The large tree sits in the foreground against the hill and busy traffic on Brunswick street, there are three crows inside the tree.
-
-The hill is topped by the masts of ships.
-
-[[Academy_west_3crows]]
-[[citadel1]]
-
-:: Academy_SideEast [geo]
-@geo 44.64593,-63.576196,5
-@lede Checkpoint 2 of 4. The fire escape. You are now off the public face.
-@dwell 8000
-@after 9000
-@then Academy_SideEast_late
-@dir 315-45:Academy_SideEast_north
-@dir 225-315:Academy_SideEast_west
-Iron stairs, three landings. The middle door is propped with a brick — the same brick every time, or always a different one. The emergency system holds a small social life in suspension.
-
-Stand still. The passage resolves in eight seconds.
-Next checkpoint: the back lane. Compass heading is south.
-
-[[Academy_BackLane]]
-
-:: Academy_SideEast_late
-@lede You've been here long enough to notice what changes.
-A window on the second landing has a crack in the lower-left pane. It's been taped from the inside, then re-taped over the old tape. Someone has been monitoring this failure for longer than you have been alive.
-
-Secondary observation logged. Move to the rear.
-
-:: Academy_SideEast_north
-@lede Facing north: the alley between buildings amplifies sound.
-The gap between this building and its neighbour is a resonance chamber. Sound from the street arrives late, slightly wrong in pitch. You can hear a conversation you cannot locate.
-
-Listen. Then move south toward the back lane.
-
-:: Academy_SideEast_west
-@lede Facing west, back toward the entrance you came from.
-The full length of the east flank is visible from here. Thirty-two windows. Count them if you need to confirm you are in the right place. You should see the entrance node behind you — it will not be active now that you have left it.
-
-The building has a before and an after. You are in the after.
-
-:: Academy_BackLane [geo]
-@geo 44.645708,-63.575993,5
-@lede Checkpoint 3 of 4. The rear of the building. No public face here.
-@dwell 8000
-@dir 45-135:Academy_BackLane_east
-@dir 225-315:Academy_BackLane_west
-This is what the building actually runs on: a loading bay, a ventilation stack, two cable conduits painted the wrong shade of grey, a drain that smells of the 1970s.
-
-The institution's front is a performance. This is the stage door.
-
-Dwell here. Do not move until the passage locks in.
-Your final checkpoint is around the northwest corner.
-
-[[Academy_FrontWest]]
-
-:: Academy_BackLane_east
-@lede Facing east, back toward the fire escape corner.
-From this distance the fire escape reads differently — less emergency, more ornament. The iron structure has been here so long it has become part of the building's identity. Checkpoint 2 is visible from here, already receding.
-
-You have come most of the way around.
-
-:: Academy_BackLane_west
-@lede Facing west: the service end of the lane.
-A dumpster enclosure, a pipe that runs full-height, and at the far end, the street. The building pretends the lane does not exist. The lane disagrees.
-
-Final node is to your west-northwest. The compass will confirm.
-
-:: Academy_FrontWest [geo]
-@geo 44.645804,-63.576261,5
-@lede Checkpoint 4 of 4. The circuit closes here.
-@dwell 6000
-@after 8000
-@then Academy_FrontWest_late
-@dir 135-225:Academy_FrontWest_south
-@dir 45-135:Academy_FrontWest_east
-The west corner is where the rear lane rejoins the public face. One step around this corner and the maintenance grammar ends; the institutional grammar resumes.
-
-You have walked all four sides. The building has been read.
-
-[[Academy]]
-
-:: Academy_FrontWest_late
-@lede Circuit complete. The building has been circumnavigated.
-Four nodes. Four dwell-resolved readings. The compass has pointed you around the full perimeter.
-
-What you know now that you did not know at the start: the front is a threshold, the east is a stage, the rear is a confession, the west is a refusal. Architecture as four-sided argument.
-
-Return to the entrance to close the loop — or leave. The building will keep its count either way.
-
-:: Academy_FrontWest_south
-@lede Facing south: the corner opens to the street.
-This is where the building's public sentence begins — or ends, depending on your direction. The corner is grammatical: a pause before the front facade resumes its address.
-
-:: Academy_FrontWest_east
-@lede Facing back east along the rear lane.
-The lane stretches toward the fire escape. The circuit is visible as a single sightline: three checkpoints, receding. The building wraps around you now as a known quantity.
-
-:: Academy_west_3crows
-
-:: Academy_east_WorldTradeCentre
-
-:: Academy_south_Re-enter
-
-:: bird noise [geo]
-@geo 44.640357,-63.574238,20
-@dwell 12000
-There is a bird noise emanating from this apartment.
-Mark when you hear it
-
-:: the wrong john carroll [geo]
-@geo 46.147648,-60.150696,30
-@lede A case of mistaken identity on the island.
-@dwell 12000
-This is not the john carroll you are looking for.
-Or perhaps it is.
-
-:: field notes marginal rd [geo]
-@geo 44.636101,-63.567662,20
-@image media/IMG_6492.jpeg
-@dwell 1200
-there are cars in the neighborhood I guess. some barricades are there. bumpy road again. Sitting on the seaside facing Goldenrod, Soledago, knotweed, etc., the ecological bounty of the perimeter and the economic bounty of the interstice between land and sea, creating a field recording itself same site the engines of cars passing trucks more so empty of cargo leaving or coming full of cargo leaving or coming. The containers pile up against fences that serve as other demarcators of transitional space holding potential for occupation by life seeking a niche ecologically containers seeking same but economic. Helen Creighton captured the fleeting oral expression of culture in the moment before its total capture and homogenization by broadcast media broadcast mass media itself afforded by the same technology used by folklorists to record their human subjects an archive of voices and songs altered through observation and recording in that the oral becomes fixed. I am sitting in the post-industrial ruins of an order propped up by the recorded folklore the lore of a folk as commodity for tourism tourists arriving like cargo containers of commodities value to be extracted. So,
-
-[[samuel cunard]]
-[[sometimes a spot for dancing]]
-[[FerryTerminal]]
-
-:: samuel cunard [geo]
-@geo 44.641117,-63.566462,20
-@image media/image.jpg
-@dwell 12000
-Samuel Cunard
-
-…advent of steam… old and new worlds…
-
-Zipping 
-
-Senses 
-are taking in - or something -
- sounds 
-   and
-     smells
-
-
-someone talking of the playground 
-
-"Can I have a sip of your Gatorade, sir"
-
-Biking bye
-and trumpets on the crest of the seashore tonight
-
-"how's your story going" you ask
-
-"you'll see"
-
-Burbing and belching into the void
-
-and the void yawns back
-
-:: sometimes a spot for dancing [geo]
-@geo 44.642698,-63.567157,28
-@image media/IMG_6226.jpeg
-@dwell 12000
-@then Waterline
-black water
-a voice singing through speaker
-ripple ripple ripple goes black water in return
-hot keys and happy couples through chilly nighttime 
-"I'd rather be lonely than happy with someone else"
-while the dancers and the lovers explode forth
-with the horns
-chatter chatter chatter
-and the black waters ripple
-to me 
-in the chill
-
-[[Waterline]]
-[[FerryTerminal]]
-[[samuel cunard]]
-[[field notes marginal rd]]
-
-:: Hilford resting place [geo]
-@geo 44.671575,-63.599542,20
-@dwell 12000
-@audio recording_Hilford_resting_place_2026-09-21T20-00-43.webm
-Joe cogan survived the explosions here
